@@ -60,37 +60,45 @@ final class MarkController
         exit;
     }
 
-    /** Filters for the report, with sensible defaults (CSE, Year 4, current academic year). */
+    /** Report filters. Empty department/year = all. Default: all departments, all years, current academic year. */
     private function reportFilters(array $departments): array
     {
         $ids = array_map('intval', array_column($departments, 'id'));
         $dept = (int)($_GET['department'] ?? 0);
-        if (!in_array($dept, $ids, true)) {
-            $cse = array_values(array_filter($departments, fn($d) => $d['code'] === 'CSE'));
-            $dept = $cse ? (int)$cse[0]['id'] : ($ids[0] ?? 0);
-        }
-        $year = (int)($_GET['year'] ?? 4);
+        $year = (int)($_GET['year'] ?? 0);
         $ay = (string)($_GET['ay'] ?? '');
 
         return [
-            'department' => $dept,
-            'year'       => $year >= 1 && $year <= 5 ? $year : 4,
+            'department' => in_array($dept, $ids, true) ? $dept : null,
+            'year'       => $year >= 1 && $year <= 5 ? $year : null,
             'ay'         => in_array($ay, academic_years(), true) ? $ay : current_academic_year(),
         ];
     }
 
-    /** Marks report: students x courses, in percentages. */
+    /** Course columns only make sense for one department and one year. */
+    private function reportData(array $f): array
+    {
+        $marks = new Mark();
+        if ($f['department'] && $f['year']) {
+            [$courses, $students] = $marks->matrix($f['department'], $f['year'], $f['ay']);
+            return ['columns', $courses, $students];
+        }
+        return ['list', [], $marks->overview($f['department'], $f['year'], $f['ay'])];
+    }
+
+    /** Marks report in percentages. */
     public function report(): void
     {
         $departments = (new Department())->options();
         $f = $this->reportFilters($departments);
-        [$courses, $students] = (new Mark())->matrix($f['department'], $f['year'], $f['ay']);
+        [$mode, $courses, $students] = $this->reportData($f);
 
         view('marks/report', [
             'title'       => __('report.title'),
             'filters'     => $f,
             'departments' => $departments,
-            'department'  => current(array_filter($departments, fn($d) => (int)$d['id'] === $f['department'])) ?: null,
+            'department'  => $f['department'] ? current(array_filter($departments, fn($d) => (int)$d['id'] === $f['department'])) : null,
+            'mode'        => $mode,
             'courses'     => $courses,
             'students'    => $students,
         ]);
@@ -101,27 +109,42 @@ final class MarkController
     {
         $departments = (new Department())->options();
         $f = $this->reportFilters($departments);
-        [$courses, $students] = (new Mark())->matrix($f['department'], $f['year'], $f['ay']);
-        $dept = current(array_filter($departments, fn($d) => (int)$d['id'] === $f['department']));
+        [$mode, $courses, $students] = $this->reportData($f);
+        $dept = $f['department'] ? current(array_filter($departments, fn($d) => (int)$d['id'] === $f['department'])) : null;
         $pct = fn($v) => $v === null ? '' : fmt_mark($v) . '%';
+        $grade = fn($v) => $v === null ? '' : Mark::grade((float)$v)[0];
 
+        $name = 'marks-' . ($dept['code'] ?? 'all-departments') . '-' . ($f['year'] ? 'year' . $f['year'] : 'all-years') . '-' . $f['ay'];
         header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="marks-' . ($dept['code'] ?? 'all') . '-year' . $f['year'] . '-' . $f['ay'] . '.csv"');
+        header('Content-Disposition: attachment; filename="' . $name . '.csv"');
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, ['Marks report: ' . ($dept['name'] ?? '') . ', Year ' . $f['year'] . ', ' . $f['ay']]);
-        fputcsv($out, array_merge(['No.', 'Reg Number', 'Student', 'Status'],
-            array_map(fn($c) => $c['code'] . ' ' . $c['name'] . ' (' . $c['credits'] . ' cr)', $courses), ['Overall %', 'Grade']));
-        foreach ($students as $i => $s) {
-            $row = [$i + 1, $s['reg_number'], $s['first_name'] . ' ' . $s['last_name'], $s['status']];
-            foreach ($courses as $c) {
-                $row[] = $pct($s['marks'][$c['id']] ?? null);
+        fputcsv($out, ['Marks report: ' . ($dept['name'] ?? 'All departments') . ', ' . ($f['year'] ? 'Year ' . $f['year'] : 'All years') . ', ' . $f['ay']]);
+
+        if ($mode === 'columns') {
+            fputcsv($out, array_merge(['No.', 'Reg Number', 'Student', 'Status'],
+                array_map(fn($c) => $c['code'] . ' ' . $c['name'] . ' (' . $c['credits'] . ' cr)', $courses), ['Overall %', 'Grade']));
+            foreach ($students as $i => $s) {
+                $row = [$i + 1, $s['reg_number'], $s['first_name'] . ' ' . $s['last_name'], $s['status']];
+                foreach ($courses as $c) {
+                    $row[] = $pct($s['marks'][$c['id']] ?? null);
+                }
+                fputcsv($out, array_merge($row, [$pct($s['overall']), $grade($s['overall'])]));
             }
-            $row[] = $pct($s['overall']);
-            $row[] = $s['overall'] === null ? '' : Mark::grade($s['overall'])[0];
-            fputcsv($out, $row);
+            fputcsv($out, array_merge(['', '', 'Course average', ''], array_map(fn($c) => $pct($c['average']), $courses)));
+        } else {
+            // One line per student per course, easy to sort and filter in Excel
+            fputcsv($out, ['Reg Number', 'Student', 'Department', 'Year', 'Status', 'Course Code', 'Course', 'Credits', 'Mark %', 'Grade', 'Overall %']);
+            foreach ($students as $s) {
+                $base = [$s['reg_number'], $s['first_name'] . ' ' . $s['last_name'], $s['department_code'], $s['year_of_study'], $s['status']];
+                if (!$s['marks']) {
+                    fputcsv($out, array_merge($base, ['', '', '', '', '', '']));
+                }
+                foreach ($s['marks'] as $m) {
+                    fputcsv($out, array_merge($base, [$m['code'], $m['name'], $m['credits'], $pct($m['mark']), $grade($m['mark']), $pct($s['overall'])]));
+                }
+            }
         }
-        fputcsv($out, array_merge(['', '', 'Course average', ''], array_map(fn($c) => $pct($c['average']), $courses)));
         fclose($out);
     }
 }

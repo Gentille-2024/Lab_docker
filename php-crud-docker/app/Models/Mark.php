@@ -158,4 +158,56 @@ final class Mark extends Model
 
         return [$courses, $students];
     }
+
+    /**
+     * Marks report for "All departments" and/or "All years": one row per student
+     * with every course mark they have in the academic year (as a list) and their overall %.
+     */
+    public function overview(?int $departmentId, ?int $year, string $academicYear): array
+    {
+        $where = [];
+        $params = [];
+        if ($departmentId) {
+            $where[] = 's.department_id = ?';
+            $params[] = $departmentId;
+        }
+        if ($year) {
+            $where[] = 's.year_of_study = ?';
+            $params[] = $year;
+        }
+        $stmt = $this->db->prepare(
+            'SELECT s.id, s.reg_number, s.first_name, s.last_name, s.photo, s.status, s.year_of_study,
+                    d.code AS department_code, d.name AS department_name
+               FROM students s JOIN departments d ON d.id = s.department_id
+             ' . ($where ? 'WHERE ' . implode(' AND ', $where) : '') . '
+           ORDER BY d.code, s.year_of_study, s.last_name, s.first_name'
+        );
+        $stmt->execute($params);
+        $students = $stmt->fetchAll();
+        if (!$students) {
+            return [];
+        }
+
+        $ids = implode(',', array_map('intval', array_column($students, 'id')));
+        $stmt = $this->db->prepare(
+            "SELECT m.student_id, c.id AS course_id, c.code, c.name, c.credits, m.mark
+               FROM marks m JOIN courses c ON c.id = m.course_id
+              WHERE m.academic_year = ? AND m.student_id IN ($ids)
+           ORDER BY c.semester, c.code"
+        );
+        $stmt->execute([$academicYear]);
+        $byStudent = [];
+        foreach ($stmt->fetchAll() as $m) {
+            $byStudent[$m['student_id']][] = $m;
+        }
+
+        foreach ($students as &$s) {
+            $s['marks'] = $byStudent[$s['id']] ?? [];
+            $sum = self::summary($s['marks']);
+            $s['overall'] = $sum['average'];
+            $s['credits'] = $sum['credits'];
+        }
+        unset($s);
+        return $students;
+    }
 }

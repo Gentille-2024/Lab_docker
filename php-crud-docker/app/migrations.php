@@ -79,4 +79,33 @@ return [
          JOIN students s ON s.reg_number = m.reg
          JOIN courses co ON co.code = m.course",
     ],
+
+    // More courses so every department/year that has students has courses
+    '2026_12_09_04_more_courses' => [
+        "INSERT IGNORE INTO courses (code, name, credits, department_id, year_of_study, semester)
+         SELECT c.code, c.name, c.credits, d.id, c.y, c.s FROM (
+                   SELECT 'CSE1102' AS code, 'Discrete Mathematics' AS name, 10 AS credits, 'CSE' AS dep, 1 AS y, 2 AS s
+         UNION ALL SELECT 'CSE2102', 'Computer Architecture',         15, 'CSE', 2, 2
+         UNION ALL SELECT 'CSE3103', 'Software Engineering',          15, 'CSE', 3, 2
+         UNION ALL SELECT 'IS3102',  'Business Intelligence',         15, 'IS',  3, 2
+         UNION ALL SELECT 'IS5101',  'Enterprise Systems',            15, 'IS',  5, 1
+         UNION ALL SELECT 'IT3102',  'Web Technologies',              15, 'IT',  3, 2
+         UNION ALL SELECT 'IT4102',  'Cloud Infrastructure',          15, 'IT',  4, 2
+         UNION ALL SELECT 'EEE2101', 'Circuit Analysis',              15, 'EEE', 2, 1
+         UNION ALL SELECT 'EEE2102', 'Analogue Electronics',          15, 'EEE', 2, 2
+         UNION ALL SELECT 'CE1101',  'Engineering Drawing',           10, 'CE',  1, 1
+         UNION ALL SELECT 'CE1102',  'Engineering Mathematics I',     15, 'CE',  1, 2
+         ) c JOIN departments d ON d.code = c.dep",
+    ],
+
+    // Assumed (example) marks: every student gets a mark in every course of their
+    // department and year for 2026-2027, only where no mark exists yet.
+    // Each student has a steady level (from their reg. number) plus some variation per course.
+    '2026_12_09_05_assumed_marks' => [
+        "INSERT IGNORE INTO marks (student_id, course_id, academic_year, mark)
+         SELECT s.id, c.id, '2026-2027',
+                LEAST(97, GREATEST(38, ROUND(48 + MOD(CRC32(s.reg_number), 32) + (RAND() * 18 - 7))))
+           FROM students s
+           JOIN courses c ON c.department_id = s.department_id AND c.year_of_study = s.year_of_study",
+    ],
 ];

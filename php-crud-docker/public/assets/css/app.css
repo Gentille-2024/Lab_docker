@@ -477,3 +477,6 @@ input:not([type=checkbox]):not([type=file]), select { min-height: 40px; }
     .card, .stat { box-shadow: none; }
     .matrix .sticky { position: static; }
 }
+.course-marks { display: flex; flex-wrap: wrap; gap: 6px; max-width: 560px; }
+.cm { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 3px; border-radius: 6px; font-weight: 600; font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cm-code { font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 2px 5px; border-radius: 4px; background: var(--surface); color: var(--ink-2); }

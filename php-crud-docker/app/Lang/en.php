@@ -191,6 +191,10 @@ return [
     'report.class_overall'  => 'Class overall',
     'report.course_average' => 'Course average',
     'report.graded_n'       => ':n of :total graded',
+    'report.marks_recorded' => 'Marks recorded',
+    'report.marks_by_course'=> 'Marks by course (%)',
+    'report.no_marks'       => 'No marks yet',
+    'report.note_list'      => 'Each tag is one course: course code and the student\'s mark in %. Hover a tag to see the course name. Overall % is weighted by course credits. Choose one department and one year to see a column per course.',
     'report.no_courses'     => 'There are no courses for this department and year yet.',
     'report.note'           => 'Each cell is the student\'s mark in that course as a percentage. Overall % is weighted by course credits. Click a course code to enter or change its marks.',
 
