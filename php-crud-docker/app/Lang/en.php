@@ -16,6 +16,7 @@ return [
     'nav.students'    => 'Students',
     'nav.courses'     => 'Courses',
     'nav.departments' => 'Departments',
+    'nav.report'      => 'Marks report',
 
     // General UI
     'ui.actions'      => 'Actions',
@@ -70,6 +71,7 @@ return [
     'field.semester'      => 'Semester',
     'field.academic_year' => 'Academic year',
     'field.mark'          => 'Mark',
+    'field.mark_pct'      => 'Mark (%)',
 
     'status.Active'    => 'Active',
     'status.Suspended' => 'Suspended',
@@ -179,6 +181,18 @@ return [
     'marks.bad_year'       => 'Choose a valid academic year.',
     'marks.sheet_saved'    => 'Mark sheet saved: :saved saved, :removed removed.',
     'marks.sheet_invalid'  => 'Not saved (mark must be 0–100): :names',
+
+    // Marks report
+    'report.title'          => 'Marks report',
+    'report.eyebrow'        => 'Results by course',
+    'report.export'         => 'Export to Excel (CSV)',
+    'report.print'          => 'Print',
+    'report.overall'        => 'Overall %',
+    'report.class_overall'  => 'Class overall',
+    'report.course_average' => 'Course average',
+    'report.graded_n'       => ':n of :total graded',
+    'report.no_courses'     => 'There are no courses for this department and year yet.',
+    'report.note'           => 'Each cell is the student\'s mark in that course as a percentage. Overall % is weighted by course credits. Click a course code to enter or change its marks.',
 
     // Departments
     'departments.eyebrow'        => 'Structure',

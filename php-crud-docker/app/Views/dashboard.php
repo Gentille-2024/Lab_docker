@@ -10,6 +10,7 @@ $pct = fn($n) => $t['total'] ? round($n / $t['total'] * 100) : 0;
         <h2><?= e(__('dash.overview')) ?></h2>
     </div>
     <div class="actions">
+        <a href="/marks" class="btn btn-light"><?= e(__('nav.report')) ?></a>
         <a href="/courses" class="btn btn-light"><?= e(__('courses.enter_marks')) ?></a>
         <a href="/students/create" class="btn btn-primary">+ <?= e(__('students.register')) ?></a>
     </div>

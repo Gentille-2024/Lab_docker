@@ -98,4 +98,64 @@ final class Mark extends Model
               LIMIT " . (int)$limit
         )->fetchAll();
     }
+
+    /**
+     * Marks report: every student (rows) x every course (columns) for one
+     * department, year of study and academic year.
+     */
+    public function matrix(int $departmentId, int $year, string $academicYear): array
+    {
+        $courses = $this->db->prepare(
+            'SELECT id, code, name, credits, semester FROM courses
+              WHERE department_id = ? AND year_of_study = ?
+           ORDER BY semester, code'
+        );
+        $courses->execute([$departmentId, $year]);
+        $courses = $courses->fetchAll();
+
+        $students = $this->db->prepare(
+            'SELECT id, reg_number, first_name, last_name, photo, status FROM students
+              WHERE department_id = ? AND year_of_study = ?
+           ORDER BY last_name, first_name'
+        );
+        $students->execute([$departmentId, $year]);
+        $students = $students->fetchAll();
+
+        $marks = [];
+        if ($courses) {
+            $ids = implode(',', array_map('intval', array_column($courses, 'id')));
+            $stmt = $this->db->prepare(
+                "SELECT student_id, course_id, mark FROM marks
+                  WHERE academic_year = ? AND course_id IN ($ids)"
+            );
+            $stmt->execute([$academicYear]);
+            foreach ($stmt->fetchAll() as $m) {
+                $marks[$m['student_id']][$m['course_id']] = (float)$m['mark'];
+            }
+        }
+
+        // Overall % per student (weighted by credits) and average % per course
+        $credits = array_column($courses, 'credits', 'id');
+        foreach ($students as &$s) {
+            $own = $marks[$s['id']] ?? [];
+            $s['marks'] = $own;
+            $w = 0;
+            $total = 0;
+            foreach ($own as $courseId => $mark) {
+                $w += $credits[$courseId];
+                $total += $mark * $credits[$courseId];
+            }
+            $s['overall'] = $w ? round($total / $w, 1) : null;
+        }
+        unset($s);
+
+        foreach ($courses as &$c) {
+            $col = array_filter(array_map(fn($s) => $s['marks'][$c['id']] ?? null, $students), fn($v) => $v !== null);
+            $c['average'] = $col ? round(array_sum($col) / count($col), 1) : null;
+            $c['graded'] = count($col);
+        }
+        unset($c);
+
+        return [$courses, $students];
+    }
 }

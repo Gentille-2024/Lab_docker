@@ -439,3 +439,41 @@ input:not([type=checkbox]):not([type=file]), select { min-height: 40px; }
     .lang-switch a { padding: 6px 8px; }
 }
 .grid-wide .table .person strong { white-space: nowrap; }
+
+/* ---------- Marks report (percentages) ---------- */
+.center { text-align: center; }
+.table th.center { text-align: center; }
+.d-block { display: block; }
+.legend { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.pct { display: inline-block; min-width: 58px; padding: 4px 8px; border-radius: 6px; font-weight: 600; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.pct-a { background: var(--success-soft); color: var(--success); }
+.pct-b { background: var(--info-soft); color: var(--info); }
+.pct-c { background: var(--warning-soft); color: var(--warning); }
+.pct-f { background: var(--danger-soft); color: var(--danger); }
+.pct-none { color: var(--muted); }
+.legend .pct { min-width: 0; font-size: 12px; }
+.matrix th, .matrix td { padding: 10px 12px; }
+.matrix .course-head { display: flex; flex-direction: column; align-items: center; gap: 1px; text-transform: none; letter-spacing: 0; }
+.matrix .course-head span { font-family: var(--mono); font-size: 12.5px; color: var(--ink); }
+.matrix .course-head small { font-weight: 500; font-size: 11.5px; max-width: 130px; white-space: normal; line-height: 1.25; color: var(--ink-2); }
+.matrix .course-head small.muted { color: var(--muted); }
+.matrix .course-head:hover span { color: var(--primary); }
+.matrix .person strong { white-space: nowrap; }
+.matrix tfoot td { background: var(--surface-2); border-top: 2px solid var(--line); border-bottom: 0; }
+.matrix .overall-col { background: var(--primary-soft); }
+.matrix thead .overall-col { color: var(--primary); }
+.matrix .sticky { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+.matrix .sticky-2 { left: 44px; box-shadow: 1px 0 0 var(--line); }
+.matrix thead .sticky, .matrix tfoot .sticky { background: var(--surface-2); }
+.matrix tbody tr:hover .sticky { background: var(--hover); }
+.matrix-note { padding: 12px 16px; margin: 0; border-top: 1px solid var(--line); }
+.pct-input { display: inline-flex; align-items: center; gap: 6px; }
+.pct-input span { color: var(--muted); font-weight: 600; }
+
+@media print {
+    .sidebar, .topbar, .footer, .no-print, .actions, .alert { display: none !important; }
+    .main, .content { padding: 0; max-width: none; }
+    body { background: #fff; }
+    .card, .stat { box-shadow: none; }
+    .matrix .sticky { position: static; }
+}

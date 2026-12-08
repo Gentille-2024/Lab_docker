@@ -17,6 +17,7 @@
                 <?php endforeach; ?>
             </select>
         </form>
+        <a href="<?= e(url('marks', ['department' => $c['department_id'], 'year' => $c['year_of_study'], 'ay' => $academicYear])) ?>" class="btn btn-light"><?= e(__('nav.report')) ?></a>
         <a href="/courses/<?= (int)$c['id'] ?>/edit" class="btn btn-light"><?= e(__('ui.edit')) ?></a>
     </div>
 </div>
@@ -41,7 +42,7 @@
         <table class="table sheet">
             <thead><tr>
                 <th>#</th><th><?= e(__('field.student')) ?></th><th><?= e(__('field.reg_short')) ?></th>
-                <th><?= e(__('field.status')) ?></th><th><?= e(__('field.mark')) ?> (0–100)</th><th><?= e(__('marks.grade')) ?></th>
+                <th><?= e(__('field.status')) ?></th><th><?= e(__('field.mark_pct')) ?></th><th><?= e(__('marks.grade')) ?></th>
             </tr></thead>
             <tbody>
             <?php foreach ($roster as $i => $r): ?>
@@ -56,8 +57,11 @@
                     <td class="mono"><?= e($r['reg_number']) ?></td>
                     <td><?= status_badge($r['status']) ?></td>
                     <td>
-                        <input type="number" class="mark-input" name="marks[<?= (int)$r['id'] ?>]" min="0" max="100" step="0.5"
-                               value="<?= $r['mark'] !== null ? e(fmt_mark($r['mark'])) : '' ?>" data-grade-input>
+                        <span class="pct-input">
+                            <input type="number" class="mark-input" name="marks[<?= (int)$r['id'] ?>]" min="0" max="100" step="0.5"
+                                   value="<?= $r['mark'] !== null ? e(fmt_mark($r['mark'])) : '' ?>" data-grade-input>
+                            <span>%</span>
+                        </span>
                     </td>
                     <td data-grade-out><?= $r['mark'] !== null ? grade_badge((float)$r['mark']) : '<span class="muted">—</span>' ?></td>
                 </tr>

@@ -19,6 +19,7 @@ A professional CRUD web application for managing **students**, **departments**, 
 | **Departments CRUD** | Create, edit, delete; deletion blocked while a department still has students |
 | **Student photos** | Upload, replace or remove a profile photo (JPG/PNG/WEBP, max 2 MB), live preview, stored in a Docker volume |
 | **Courses & marks** | Courses CRUD per department/year/semester; record marks per student or for a whole class on one mark sheet; letter grades, credit-weighted average and GPA; top performers on the dashboard |
+| **Marks report** | One table per department/year/academic year: each student's mark in every course as a percentage, colour-coded by grade, overall % (credit-weighted), course averages, pass rate; export to Excel (CSV) or print |
 | **Dark mode** | Light/dark switch (remembered per browser, follows the system setting by default) |
 | **Auto database upgrades** | New tables/columns are applied automatically on first page load (`app/migrations.php`), without losing data |
 | **Validation** | Server-side validation with per-field error messages; unique email and reg. number checks |
@@ -71,7 +72,7 @@ php-crud-docker/
 │   ├── Core/                   # Database (PDO), Router, Validator, Migrator
 │   ├── Models/                 # User, Department, Student, Course, Mark
 │   ├── Controllers/            # Auth, Dashboard, Student, Course, Mark, Department
-│   └── Views/                  # layouts, auth, dashboard, students, courses, departments, errors
+│   └── Views/                  # layouts, auth, dashboard, students, courses, marks, departments, errors
 └── public/                     # the ONLY folder exposed by Apache
     ├── index.php               # front controller + routes
     ├── .htaccess               # URL rewriting
@@ -137,6 +138,8 @@ docker compose ps
 | GET | `/students/{id}/edit` | Edit form |
 | POST | `/students/{id}/update` | **Update** |
 | POST | `/students/{id}/delete` | **Delete** |
+| GET | `/marks?department=1&year=4&ay=2026-2027` | **Marks report**: every student × every course, in % |
+| GET | `/marks/export` | Marks report as CSV (Excel) |
 | POST | `/students/{id}/marks` | Add/update one mark |
 | POST | `/students/{id}/marks/{mark}/delete` | Remove one mark |
 | GET | `/courses` | Course list (filter by department/year) |

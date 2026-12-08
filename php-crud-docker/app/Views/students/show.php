@@ -92,7 +92,7 @@ foreach ($marks as $m) {
             </select>
         </label>
         <label class="field field-mark<?= error('mark') ? ' has-error' : '' ?>">
-            <span><?= e(__('field.mark')) ?> (0–100)</span>
+            <span><?= e(__('field.mark_pct')) ?></span>
             <input type="number" name="mark" min="0" max="100" step="0.5" value="<?= e(old('mark')) ?>" required>
             <?= field_error('mark') ?>
         </label>
@@ -114,7 +114,7 @@ foreach ($marks as $m) {
                 <table class="table">
                     <thead><tr>
                         <th><?= e(__('field.course')) ?></th><th><?= e(__('field.credits')) ?></th>
-                        <th><?= e(__('field.mark')) ?></th><th><?= e(__('marks.grade')) ?></th><th class="right"></th>
+                        <th><?= e(__('field.mark_pct')) ?></th><th><?= e(__('marks.grade')) ?></th><th class="right"></th>
                     </tr></thead>
                     <tbody>
                     <?php foreach ($rows as $m): ?>
@@ -124,7 +124,7 @@ foreach ($marks as $m) {
                             <td>
                                 <div class="mark-cell">
                                     <span class="mark-bar"><span style="width: <?= (float)$m['mark'] ?>%"></span></span>
-                                    <strong><?= fmt_mark($m['mark']) ?></strong>
+                                    <strong><?= fmt_mark($m['mark']) ?>%</strong>
                                 </div>
                             </td>
                             <td><?= grade_badge((float)$m['mark']) ?></td>

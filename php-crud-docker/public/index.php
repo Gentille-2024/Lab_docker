@@ -35,7 +35,9 @@ $router->get('/students/{id}/edit',    [StudentController::class, 'edit']);
 $router->post('/students/{id}/update', [StudentController::class, 'update']);
 $router->post('/students/{id}/delete', [StudentController::class, 'destroy']);
 
-// Marks on a student's profile
+// Marks report (percentages) + marks on a student's profile
+$router->get('/marks',        [MarkController::class, 'report']);
+$router->get('/marks/export', [MarkController::class, 'export']);
 $router->post('/students/{id}/marks',               [MarkController::class, 'store']);
 $router->post('/students/{id}/marks/{mark}/delete', [MarkController::class, 'destroy']);
 
