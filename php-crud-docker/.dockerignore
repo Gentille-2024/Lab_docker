@@ -1,0 +1,6 @@
+.env
+db/
+*.md
+.git
+.vscode
+public/uploads/

@@ -1,0 +1,101 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Models;
+
+final class Mark extends Model
+{
+    /**
+     * Grading scale: [minimum mark, letter, grade points].
+     * Pass mark is 50. Adjust here if your university uses a different scale.
+     */
+    public const SCALE = [
+        [70, 'A', 4.0],
+        [60, 'B', 3.0],
+        [50, 'C', 2.0],
+        [0,  'F', 0.0],
+    ];
+
+    /** @return array{0:string,1:float} letter and grade points */
+    public static function grade(float $mark): array
+    {
+        foreach (self::SCALE as [$min, $letter, $points]) {
+            if ($mark >= $min) {
+                return [$letter, $points];
+            }
+        }
+        return ['F', 0.0];
+    }
+
+    public function forStudent(int $studentId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT m.*, c.code, c.name, c.credits, c.year_of_study, c.semester
+               FROM marks m JOIN courses c ON c.id = m.course_id
+              WHERE m.student_id = ?
+           ORDER BY m.academic_year DESC, c.year_of_study DESC, c.semester, c.code'
+        );
+        $stmt->execute([$studentId]);
+        return $stmt->fetchAll();
+    }
+
+    /** Credit-weighted average mark, GPA (4.0 scale), credits earned. */
+    public static function summary(array $marks): array
+    {
+        $credits = $weighted = $points = $earned = 0;
+        foreach ($marks as $m) {
+            $c = (int)$m['credits'];
+            $credits += $c;
+            $weighted += (float)$m['mark'] * $c;
+            $points += self::grade((float)$m['mark'])[1] * $c;
+            if ((float)$m['mark'] >= 50) {
+                $earned += $c;
+            }
+        }
+        return [
+            'courses' => count($marks),
+            'credits' => $credits,
+            'earned'  => $earned,
+            'average' => $credits ? round($weighted / $credits, 1) : null,
+            'gpa'     => $credits ? round($points / $credits, 2) : null,
+        ];
+    }
+
+    /** Insert or update one mark. */
+    public function save(int $studentId, int $courseId, string $academicYear, float $mark): void
+    {
+        $this->db->prepare(
+            'INSERT INTO marks (student_id, course_id, academic_year, mark) VALUES (?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE mark = VALUES(mark)'
+        )->execute([$studentId, $courseId, $academicYear, $mark]);
+    }
+
+    public function remove(int $studentId, int $courseId, string $academicYear): void
+    {
+        $this->db->prepare('DELETE FROM marks WHERE student_id = ? AND course_id = ? AND academic_year = ?')
+            ->execute([$studentId, $courseId, $academicYear]);
+    }
+
+    public function deleteForStudent(int $markId, int $studentId): bool
+    {
+        $stmt = $this->db->prepare('DELETE FROM marks WHERE id = ? AND student_id = ?');
+        $stmt->execute([$markId, $studentId]);
+        return $stmt->rowCount() > 0;
+    }
+
+    /** Best students by credit-weighted average (dashboard). */
+    public function topStudents(int $limit = 5): array
+    {
+        return $this->db->query(
+            "SELECT s.id, s.first_name, s.last_name, s.photo, s.year_of_study, d.code AS department_code,
+                    SUM(m.mark * c.credits) / SUM(c.credits) AS average, COUNT(m.id) AS courses
+               FROM marks m
+               JOIN courses c ON c.id = m.course_id
+               JOIN students s ON s.id = m.student_id
+               JOIN departments d ON d.id = s.department_id
+           GROUP BY s.id
+           ORDER BY average DESC
+              LIMIT " . (int)$limit
+        )->fetchAll();
+    }
+}

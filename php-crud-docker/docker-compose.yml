@@ -1,0 +1,72 @@
+services:
+  # ---------------- Apache + PHP ----------------
+  web:
+    build: .
+    container_name: sms_web
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:80"
+    environment:
+      APP_NAME: ${APP_NAME}
+      APP_DEBUG: ${APP_DEBUG}
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE}
+      DB_USER: ${MYSQL_USER}
+      DB_PASS: ${MYSQL_PASSWORD}
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    volumes:
+      - ./:/var/www/html          # live code reload during development
+      - uploads:/var/www/html/public/uploads   # student photos (kept between restarts)
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - sms_net
+
+  # ---------------- MySQL ----------------
+  db:
+    image: mysql:8.0
+    container_name: sms_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: Africa/Kigali
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./db/02-year4-cse.sql:/docker-entrypoint-initdb.d/02-year4-cse.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks:
+      - sms_net
+
+  # ---------------- phpMyAdmin (DB GUI) ----------------
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: sms_pma
+    restart: unless-stopped
+    ports:
+      - "${PMA_PORT:-8081}:80"
+    environment:
+      PMA_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - sms_net
+
+volumes:
+  db_data:
+  uploads:
+
+networks:
+  sms_net:
+    driver: bridge
