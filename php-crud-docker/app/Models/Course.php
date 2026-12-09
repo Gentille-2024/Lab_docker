@@ -93,9 +93,20 @@ final class Course extends Model
         )->execute([...$this->values($d), $id]);
     }
 
-    public function delete(int $id): void
+    /** Deletes the course and all its marks together (all or nothing). Returns how many marks were removed. */
+    public function delete(int $id): int
     {
-        $this->db->prepare('DELETE FROM courses WHERE id = ?')->execute([$id]);
+        $this->db->beginTransaction();
+        try {
+            $marks = $this->db->prepare('DELETE FROM marks WHERE course_id = ?');
+            $marks->execute([$id]);
+            $this->db->prepare('DELETE FROM courses WHERE id = ?')->execute([$id]);
+            $this->db->commit();
+            return $marks->rowCount();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
     }
 
     public function marksCount(int $id): int

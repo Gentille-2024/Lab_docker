@@ -67,13 +67,21 @@ final class DepartmentController
     public function destroy(int $id): void
     {
         $department = $this->findOr404($id);
-        $count = $this->departments->studentCount($id);
-        if ($count > 0) {
-            flash('danger', __('flash.department_has_students', ['name' => $department['name'], 'n' => $count]));
-            redirect('departments');
+        $removed = $this->departments->delete($id); // also removes its students, courses and marks
+
+        // Remove deleted students' photos from disk
+        foreach ($removed['photos'] as $photo) {
+            if (preg_match('/^[a-f0-9]{32}\.(jpg|png|webp)$/', $photo)) {
+                @unlink(APP_ROOT . '/public/uploads/students/' . $photo);
+            }
         }
-        $this->departments->delete($id);
-        flash('success', __('flash.department_deleted'));
+
+        flash('success', ($removed['students'] || $removed['courses'])
+            ? __('flash.department_deleted_all', [
+                'name' => $department['name'], 'students' => $removed['students'],
+                'courses' => $removed['courses'], 'marks' => $removed['marks'],
+            ])
+            : __('flash.department_deleted'));
         redirect('departments');
     }
 

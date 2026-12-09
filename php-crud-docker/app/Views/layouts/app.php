@@ -32,6 +32,10 @@
                 <svg viewBox="0 0 24 24"><path d="M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z"/></svg>
                 <?= e(__('nav.departments')) ?>
             </a>
+            <a href="/system" class="<?= is_active('/system') ?>">
+                <svg viewBox="0 0 24 24"><path d="M4 4h16v6H4V4zm0 10h16v6H4v-6zm3-8v2h2V6H7zm0 10v2h2v-2H7z"/></svg>
+                <?= e(__('nav.system')) ?>
+            </a>
             <span class="nav-label"><?= e(__('nav.quick')) ?></span>
             <a href="/students/create">
                 <svg viewBox="0 0 24 24"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
@@ -42,9 +46,6 @@
                 <?= e(__('students.export')) ?>
             </a>
         </nav>
-        <div class="sidebar-foot">
-            <span class="dot"></span> <?= e(__('app.running', ['host' => gethostname()])) ?>
-        </div>
     </aside>
 
     <div class="main">
@@ -77,7 +78,7 @@
         </main>
 
         <footer class="footer">
-            &copy; <?= date('Y') ?> <?= e(__('app.name')) ?> · PHP <?= PHP_VERSION ?> · Apache · MySQL
+            &copy; <?= date('Y') ?> <?= e(__('app.name')) ?>. All rights reserved.
         </footer>
     </div>
 </div>
@@ -95,6 +96,6 @@
     </div>
 </div>
 
-<script src="/assets/js/app.js?v=3"></script>
+<script src="<?= asset('assets/js/app.js') ?>"></script>
 </body>
 </html>

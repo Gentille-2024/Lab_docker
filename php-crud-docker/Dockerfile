@@ -1,11 +1,15 @@
 # =========================================================
 #  Web tier: Apache + PHP 8.2
+#  (two copies of this container run behind the Nginx load balancer)
 # =========================================================
 FROM php:8.2-apache
 
-# PHP extensions needed to talk to MySQL
+# PHP extensions: MySQL (pdo_mysql) and Redis (shared sessions)
 RUN docker-php-ext-install pdo pdo_mysql \
-    && a2enmod rewrite headers
+    && pecl install redis \
+    && docker-php-ext-enable redis \
+    && rm -rf /tmp/pear \
+    && a2enmod rewrite headers remoteip
 
 # Apache virtual host: serve only the /public folder
 COPY docker/apache/000-default.conf /etc/apache2/sites-available/000-default.conf

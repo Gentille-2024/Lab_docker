@@ -20,7 +20,13 @@ final class Router
 
     private function add(string $method, string $path, array $handler): void
     {
-        $pattern = '#^' . preg_replace('#\{(\w+)\}#', '(\d+)', rtrim($path, '/') ?: '/') . '$#';
+        // {token} = 20-character signed code, any other {name} = numeric id
+        $pattern = preg_replace_callback(
+            '#\{(\w+)\}#',
+            fn($m) => $m[1] === 'token' ? '([a-f0-9]{20})' : '(\d+)',
+            rtrim($path, '/') ?: '/'
+        );
+        $pattern = '#^' . $pattern . '$#';
         $this->routes[] = [$method, $pattern, $handler];
     }
 
@@ -36,7 +42,7 @@ final class Router
                     header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/'));
                     exit;
                 }
-                $params = array_map('intval', array_slice($matches, 1));
+                $params = array_map(fn($p) => ctype_digit($p) ? (int)$p : $p, array_slice($matches, 1));
                 (new $class())->$action(...$params);
                 return;
             }

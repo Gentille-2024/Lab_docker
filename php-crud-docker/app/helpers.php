@@ -29,6 +29,13 @@ function url(string $path = '', array $query = []): string
     return $query ? $url . '?' . http_build_query($query) : $url;
 }
 
+/** URL of a file in /public with its last-change time, so browsers always load the newest version. */
+function asset(string $path): string
+{
+    $file = APP_ROOT . '/public/' . ltrim($path, '/');
+    return '/' . ltrim($path, '/') . '?v=' . (is_file($file) ? filemtime($file) : '1');
+}
+
 function redirect(string $path): never
 {
     header('Location: ' . url($path));
@@ -92,6 +99,24 @@ function fmt_date(?string $value, bool $withTime = false): string
 function today_label(): string
 {
     return __list('_days')[(int)date('w')] . ', ' . fmt_date(date('Y-m-d'));
+}
+
+/* =========================================================
+   QR verification links
+   ========================================================= */
+
+/** 20-character signed code: proves a link was made by this system and was not edited. */
+function verify_token(array $student): string
+{
+    return substr(hash_hmac('sha256', 'student:' . $student['id'] . ':' . $student['reg_number'], config('key')), 0, 20);
+}
+
+/** Full verification URL, using the address the page was opened with. */
+function verify_url(array $student): string
+{
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https' ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    return $scheme . '://' . $host . '/verify/' . $student['id'] . '/' . verify_token($student);
 }
 
 /* =========================================================

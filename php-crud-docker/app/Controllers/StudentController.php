@@ -73,6 +73,38 @@ final class StudentController
         clear_input();
     }
 
+    /** Printable student ID card with a QR verification code */
+    public function card(int $id): void
+    {
+        $student = $this->findOr404($id);
+        view('students/card', [
+            'title'   => __('card.title') . ' · ' . $student['first_name'] . ' ' . $student['last_name'],
+            'student' => $student,
+        ], 'print');
+    }
+
+    /** Printable result slip for one academic year, with a QR verification code */
+    public function slip(int $id): void
+    {
+        $student = $this->findOr404($id);
+        $year = (string)($_GET['ay'] ?? '');
+        $all = (new Mark())->forStudent($id);
+        $years = array_values(array_unique(array_column($all, 'academic_year')));
+        if (!in_array($year, $years, true)) {
+            $year = $years[0] ?? current_academic_year();
+        }
+        $marks = array_values(array_filter($all, fn($m) => $m['academic_year'] === $year));
+
+        view('students/slip', [
+            'title'   => __('slip.title') . ' · ' . $student['first_name'] . ' ' . $student['last_name'],
+            'student' => $student,
+            'year'    => $year,
+            'years'   => $years,
+            'marks'   => $marks,
+            'summary' => Mark::summary($marks),
+        ], 'print');
+    }
+
     /** CREATE - form */
     public function create(): void
     {

@@ -12,6 +12,8 @@ use App\Controllers\DashboardController;
 use App\Controllers\DepartmentController;
 use App\Controllers\MarkController;
 use App\Controllers\StudentController;
+use App\Controllers\SystemController;
+use App\Controllers\VerifyController;
 use App\Core\Migrator;
 use App\Core\Router;
 
@@ -21,6 +23,12 @@ $router = new Router();
 $router->get('/login',   [AuthController::class, 'showLogin']);
 $router->post('/login',  [AuthController::class, 'login']);
 $router->post('/logout', [AuthController::class, 'logout']);
+
+// Public: QR code verification of ID cards and result slips
+$router->get('/verify/{id}/{token}', [VerifyController::class, 'show']);
+
+// System status (containers, database, Redis, backups)
+$router->get('/system', [SystemController::class, 'index']);
 
 // Dashboard
 $router->get('/', [DashboardController::class, 'index']);
@@ -32,6 +40,8 @@ $router->get('/students/create',       [StudentController::class, 'create']);
 $router->post('/students',             [StudentController::class, 'store']);
 $router->get('/students/{id}',         [StudentController::class, 'show']);
 $router->get('/students/{id}/edit',    [StudentController::class, 'edit']);
+$router->get('/students/{id}/card',    [StudentController::class, 'card']);
+$router->get('/students/{id}/slip',    [StudentController::class, 'slip']);
 $router->post('/students/{id}/update', [StudentController::class, 'update']);
 $router->post('/students/{id}/delete', [StudentController::class, 'destroy']);
 

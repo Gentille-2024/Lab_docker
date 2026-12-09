@@ -12,6 +12,8 @@ foreach ($marks as $m) {
         <h2><?= e(__('students.profile')) ?></h2>
     </div>
     <div class="actions">
+        <a href="/students/<?= (int)$s['id'] ?>/card" class="btn btn-light"><?= e(__('card.title')) ?></a>
+        <a href="/students/<?= (int)$s['id'] ?>/slip" class="btn btn-light"><?= e(__('slip.title')) ?></a>
         <a href="/students/<?= (int)$s['id'] ?>/edit" class="btn btn-light"><?= e(__('ui.edit')) ?></a>
         <form method="post" action="/students/<?= (int)$s['id'] ?>/delete"
               data-confirm="<?= e(__('students.confirm_delete', ['name' => $name])) ?>">

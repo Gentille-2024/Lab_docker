@@ -21,9 +21,11 @@
                 <a href="/courses?department=<?= (int)$d['id'] ?>" class="btn btn-ghost btn-sm"><?= e(__('nav.courses')) ?></a>
                 <a href="/departments/<?= (int)$d['id'] ?>/edit" class="btn btn-light btn-sm"><?= e(__('ui.edit')) ?></a>
                 <form method="post" action="/departments/<?= (int)$d['id'] ?>/delete"
-                      data-confirm="<?= e(__('departments.confirm_delete', ['name' => $d['name']])) ?>">
+                      data-confirm="<?= e(($d['students_count'] > 0 || $d['courses_count'] > 0)
+                          ? __('departments.confirm_delete_all', ['name' => $d['name'], 'students' => $d['students_count'], 'courses' => $d['courses_count']])
+                          : __('departments.confirm_delete', ['name' => $d['name']])) ?>">
                     <?= csrf_field() ?>
-                    <button class="btn btn-danger-soft btn-sm" <?= $d['students_count'] > 0 ? 'disabled title="' . e(__('departments.has_students')) . '"' : '' ?>><?= e(__('ui.delete')) ?></button>
+                    <button class="btn btn-danger-soft btn-sm"><?= e(__('ui.delete')) ?></button>
                 </form>
             </div>
         </article>

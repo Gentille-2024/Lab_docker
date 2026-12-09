@@ -24,6 +24,12 @@ spl_autoload_register(function (string $class): void {
 
 require APP_ROOT . '/app/helpers.php';
 
+// Store sessions in Redis so every web container behind the load balancer shares them
+if (config('redis') && extension_loaded('redis')) {
+    ini_set('session.save_handler', 'redis');
+    ini_set('session.save_path', 'tcp://' . config('redis') . ':6379?prefix=sms_sess:');
+}
+
 session_name('sms_session');
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
 session_start();

@@ -4,3 +4,4 @@ db/
 .git
 .vscode
 public/uploads/
+backups/

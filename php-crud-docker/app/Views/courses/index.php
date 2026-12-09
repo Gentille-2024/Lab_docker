@@ -62,9 +62,11 @@
                             <a href="/courses/<?= (int)$c['id'] ?>" class="btn btn-primary-soft btn-sm"><?= e(__('courses.enter_marks')) ?></a>
                             <a href="/courses/<?= (int)$c['id'] ?>/edit" class="btn btn-light btn-sm"><?= e(__('ui.edit')) ?></a>
                             <form method="post" action="/courses/<?= (int)$c['id'] ?>/delete"
-                                  data-confirm="<?= e(__('courses.confirm_delete', ['name' => $c['name']])) ?>">
+                                  data-confirm="<?= e($c['marks_count'] > 0
+                                      ? __('courses.confirm_delete_marks', ['name' => $c['name'], 'n' => $c['marks_count']])
+                                      : __('courses.confirm_delete', ['name' => $c['name']])) ?>">
                                 <?= csrf_field() ?>
-                                <button class="btn btn-danger-soft btn-sm" <?= $c['marks_count'] > 0 ? 'disabled title="' . e(__('courses.has_marks')) . '"' : '' ?>><?= e(__('ui.delete')) ?></button>
+                                <button class="btn btn-danger-soft btn-sm"><?= e(__('ui.delete')) ?></button>
                             </form>
                         </div>
                     </td>

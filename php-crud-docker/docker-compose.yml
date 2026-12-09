@@ -1,26 +1,66 @@
+# =========================================================
+#  Student Management System: 6 containers
+#
+#   Browser :8080 --> nginx (load balancer) --> web x2 (Apache + PHP) --> db (MySQL)
+#                                                  |
+#                                                  +--> redis (shared sessions)
+#   backup  --> db  (daily dump into ./backups)
+#   Browser :8081 --> phpmyadmin --> db
+# =========================================================
 services:
-  # ---------------- Apache + PHP ----------------
-  web:
-    build: .
-    container_name: sms_web
+  # ---------------- Load balancer / reverse proxy ----------------
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: sms_nginx
     restart: unless-stopped
     ports:
       - "${APP_PORT:-8080}:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      - sms_net
+
+  # ---------------- Apache + PHP (2 copies) ----------------
+  web:
+    build: .
+    image: php-crud-docker-web
+    restart: unless-stopped
+    deploy:
+      replicas: ${WEB_REPLICAS:-2}
     environment:
       APP_NAME: ${APP_NAME}
       APP_DEBUG: ${APP_DEBUG}
+      APP_KEY: ${APP_KEY:-}
+      INSTITUTION_NAME: ${INSTITUTION_NAME:-}
       DB_HOST: db
       DB_PORT: 3306
       DB_NAME: ${MYSQL_DATABASE}
       DB_USER: ${MYSQL_USER}
       DB_PASS: ${MYSQL_PASSWORD}
+      REDIS_HOST: redis
       ADMIN_USERNAME: ${ADMIN_USERNAME}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
     volumes:
-      - ./:/var/www/html          # live code reload during development
-      - uploads:/var/www/html/public/uploads   # student photos (kept between restarts)
+      - ./:/var/www/html                       # live code reload during development
+      - uploads:/var/www/html/public/uploads   # student photos (shared by both copies)
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost/login"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     networks:
       - sms_net
@@ -48,6 +88,44 @@ services:
     networks:
       - sms_net
 
+  # ---------------- Redis (shared sessions) ----------------
+  redis:
+    image: redis:7-alpine
+    container_name: sms_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - sms_net
+
+  # ---------------- Automatic database backups ----------------
+  backup:
+    image: mysql:8.0
+    container_name: sms_backup
+    restart: unless-stopped
+    entrypoint: ["sh", "/backup.sh"]
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      BACKUP_INTERVAL: ${BACKUP_INTERVAL:-86400}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+      TZ: Africa/Kigali
+    volumes:
+      - ./docker/backup/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - sms_net
+
   # ---------------- phpMyAdmin (DB GUI) ----------------
   phpmyadmin:
     image: phpmyadmin:latest
@@ -66,6 +144,7 @@ services:
 volumes:
   db_data:
   uploads:
+  redis_data:
 
 networks:
   sms_net:

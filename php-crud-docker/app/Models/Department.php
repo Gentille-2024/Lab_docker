@@ -9,7 +9,8 @@ final class Department extends Model
     public function allWithCounts(): array
     {
         return $this->db->query(
-            'SELECT d.*, COUNT(s.id) AS students_count
+            'SELECT d.*, COUNT(s.id) AS students_count,
+                    (SELECT COUNT(*) FROM courses c WHERE c.department_id = d.id) AS courses_count
                FROM departments d
           LEFT JOIN students s ON s.department_id = d.id
            GROUP BY d.id
@@ -42,9 +43,46 @@ final class Department extends Model
         $stmt->execute([strtoupper($d['code']), $d['name'], ($d['description'] ?? '') ?: null, $id]);
     }
 
-    public function delete(int $id): void
+    /**
+     * Deletes the department together with its students, courses and all related marks,
+     * in one transaction (all or nothing).
+     * Returns counts and the photo file names of deleted students (to remove from disk).
+     */
+    public function delete(int $id): array
     {
-        $this->db->prepare('DELETE FROM departments WHERE id = ?')->execute([$id]);
+        $this->db->beginTransaction();
+        try {
+            $photos = $this->db->prepare('SELECT photo FROM students WHERE department_id = ? AND photo IS NOT NULL');
+            $photos->execute([$id]);
+            $photos = $photos->fetchAll(\PDO::FETCH_COLUMN);
+
+            $marks = $this->db->prepare(
+                'DELETE m FROM marks m
+                   LEFT JOIN students s ON s.id = m.student_id
+                   LEFT JOIN courses c ON c.id = m.course_id
+                  WHERE s.department_id = ? OR c.department_id = ?'
+            );
+            $marks->execute([$id, $id]);
+
+            $students = $this->db->prepare('DELETE FROM students WHERE department_id = ?');
+            $students->execute([$id]);
+
+            $courses = $this->db->prepare('DELETE FROM courses WHERE department_id = ?');
+            $courses->execute([$id]);
+
+            $this->db->prepare('DELETE FROM departments WHERE id = ?')->execute([$id]);
+            $this->db->commit();
+
+            return [
+                'students' => $students->rowCount(),
+                'courses'  => $courses->rowCount(),
+                'marks'    => $marks->rowCount(),
+                'photos'   => $photos,
+            ];
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
     }
 
     public function studentCount(int $id): int

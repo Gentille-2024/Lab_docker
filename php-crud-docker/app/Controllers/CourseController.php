@@ -146,13 +146,10 @@ final class CourseController
     public function destroy(int $id): void
     {
         $course = $this->findOr404($id);
-        $count = $this->courses->marksCount($id);
-        if ($count > 0) {
-            flash('danger', __('flash.course_has_marks', ['name' => $course['name'], 'n' => $count]));
-            redirect('courses');
-        }
-        $this->courses->delete($id);
-        flash('success', __('flash.course_deleted'));
+        $removed = $this->courses->delete($id); // also removes the course's marks
+        flash('success', $removed
+            ? __('flash.course_deleted_marks', ['name' => $course['name'], 'n' => $removed])
+            : __('flash.course_deleted'));
         redirect('courses');
     }
 

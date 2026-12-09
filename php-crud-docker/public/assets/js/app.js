@@ -38,6 +38,33 @@
         });
     });
 
+    // Sign-in: show progress on the button while signing in
+    document.querySelectorAll('form[data-signin]').forEach(function (form) {
+        form.addEventListener('submit', function () {
+            var btn = form.querySelector('[data-busy]');
+            if (btn) { btn.disabled = true; btn.textContent = btn.getAttribute('data-busy'); }
+        });
+    });
+
+    // QR codes (ID card, result slip), drawn as sharp SVG by the bundled qrcode.js library.
+    // Shows the link as text if the library is missing.
+    document.querySelectorAll('[data-qr]').forEach(function (el) {
+        var text = el.getAttribute('data-qr');
+        var size = parseInt(el.getAttribute('data-size') || '96', 10);
+        if (typeof window.qrcode === 'function') {
+            var qr = window.qrcode(0, 'M');
+            qr.addData(text);
+            qr.make();
+            el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+            el.style.width = size + 'px';
+            el.style.height = size + 'px';
+            el.setAttribute('title', text);
+        } else {
+            el.textContent = text;
+            el.classList.add('qr-fallback');
+        }
+    });
+
     // Light / dark theme (remembered in this browser)
     document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
         btn.addEventListener('click', function () {

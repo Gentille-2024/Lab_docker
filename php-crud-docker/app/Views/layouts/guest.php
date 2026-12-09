@@ -12,6 +12,6 @@
         </div>
     <?php endforeach; ?>
     <?= $content ?>
-    <script src="/assets/js/app.js?v=3"></script>
+    <script src="<?= asset('assets/js/app.js') ?>"></script>
 </body>
 </html>
